@@ -10,10 +10,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: android-apk-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   build:
     name: Build Event System 2.0
@@ -35,47 +31,45 @@ jobs:
         with:
           python-version: '3.10'
 
-      # v4 no longer requests Google's removed "tools" package.
-      - name: Set up Android command-line tools
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
           packages: ''
 
-      - name: Install Android SDK packages for Buildozer
+      - name: Install Android SDK packages
         shell: bash
         run: |
           set -euxo pipefail
 
           BUILD_SDK="$HOME/.buildozer/android/platform/android-sdk"
-          mkdir -p "$BUILD_SDK/tools/bin"
-
           SDKMANAGER="$(command -v sdkmanager)"
-          test -n "$SDKMANAGER"
-          test -f "$SDKMANAGER"
-          chmod +x "$SDKMANAGER"
+
+          mkdir -p "$BUILD_SDK/tools/bin"
 
           yes | "$SDKMANAGER" --sdk_root="$BUILD_SDK" --licenses || true
 
-          "$SDKMANAGER" --sdk_root="$BUILD_SDK" \
+          "$SDKMANAGER" --sdk_root="$BUILD_SDK" --install \
             "platform-tools" \
             "platforms;android-33" \
-            "build-tools;38.0.0rc1"
+            "build-tools;35.0.0"
 
-          # Buildozer 1.6.0 expects the legacy tools/bin/sdkmanager path.
-          # This wrapper calls the modern command-line-tools sdkmanager.
-          printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' "$SDKMANAGER" \
-            > "$BUILD_SDK/tools/bin/sdkmanager"
+          # Create a fixed SDK Manager wrapper for Buildozer.
+          cat > "$BUILD_SDK/tools/bin/sdkmanager" <<EOF
+          #!/bin/bash
+          exec "$SDKMANAGER" --sdk_root="$BUILD_SDK" "\$@"
+          EOF
+
           chmod +x "$BUILD_SDK/tools/bin/sdkmanager"
 
           echo "ANDROIDSDK=$BUILD_SDK" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$BUILD_SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$BUILD_SDK" >> "$GITHUB_ENV"
 
-          echo "Checking installed Android SDK packages..."
-          test -x "$BUILD_SDK/build-tools/38.0.0rc1/aidl"
+          test -x "$BUILD_SDK/build-tools/35.0.0/aidl"
           test -d "$BUILD_SDK/platforms/android-33"
           test -x "$BUILD_SDK/platform-tools/adb"
-          find "$BUILD_SDK/build-tools" -maxdepth 2 -type f -name aidl -print
+
+          echo "Android SDK installation verified."
 
       - name: Install Linux build dependencies
         run: |
@@ -84,26 +78,20 @@ jobs:
             build-essential ccache git zip unzip \
             autoconf automake libtool pkg-config \
             zlib1g-dev libncurses5-dev libncursesw5-dev \
-            libtinfo6 cmake libffi-dev libssl-dev gettext autopoint
+            libtinfo6 cmake libffi-dev libssl-dev \
+            gettext autopoint
 
-      - name: Install pinned Buildozer
+      - name: Install Buildozer
         run: |
           python -m pip install --upgrade pip setuptools wheel
-          python -m pip install buildozer==1.6.0 Cython==0.29.34 virtualenv
+          python -m pip install \
+            buildozer==1.6.0 \
+            Cython==0.29.34 \
+            virtualenv
           buildozer --version
           cython --version
 
-      - name: Verify Buildozer SDK and AIDL
-        shell: bash
-        run: |
-          set -euxo pipefail
-          SDK="$HOME/.buildozer/android/platform/android-sdk"
-          test -x "$SDK/tools/bin/sdkmanager"
-          test -x "$SDK/build-tools/38.0.0rc1/aidl"
-          test -d "$SDK/platforms/android-33"
-          ls -la "$SDK/build-tools/38.0.0rc1"
-
-      - name: Check project files and Python syntax
+      - name: Verify project files
         run: |
           test -f main.py
           test -f buildozer.spec
@@ -124,3 +112,4 @@ jobs:
           path: bin/*.apk
           if-no-files-found: error
           retention-days: 14
+          
