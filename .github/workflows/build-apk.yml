@@ -52,7 +52,7 @@ jobs:
 
           "$SDKMANAGER" --sdk_root="$BUILD_SDK" --install \
             "platform-tools" \
-            "platforms;android-33" \
+            "platforms;android-34" \
             "build-tools;35.0.0"
 
           # python-for-android searches these legacy paths for avdmanager.
@@ -88,7 +88,7 @@ jobs:
           test -x "$BUILD_SDK/cmdline-tools/latest/bin/avdmanager"
           test -x "$BUILD_SDK/tools/bin/avdmanager"
           test -x "$BUILD_SDK/build-tools/35.0.0/aidl"
-          test -d "$BUILD_SDK/platforms/android-33"
+          test -d "$BUILD_SDK/platforms/android-34"
           test -x "$BUILD_SDK/platform-tools/adb"
           "$BUILD_SDK/tools/bin/avdmanager" list target
 
