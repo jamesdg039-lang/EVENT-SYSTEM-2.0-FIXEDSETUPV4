@@ -55,19 +55,27 @@ jobs:
             "platforms;android-33" \
             "build-tools;35.0.0"
 
-          # Make SDK Manager available in both expected locations.
+          # python-for-android searches these legacy paths for avdmanager.
           mkdir -p "$BUILD_SDK/cmdline-tools/latest/bin"
           mkdir -p "$BUILD_SDK/tools/bin"
+                    ANDROID_TOOLS_DIR="$(dirname "$SDKMANAGER")"
 
-          for TARGET in \
-            "$BUILD_SDK/cmdline-tools/latest/bin/sdkmanager" \
-            "$BUILD_SDK/tools/bin/sdkmanager"
-          do
-            cat > "$TARGET" <<EOF
+                    for TOOL in sdkmanager avdmanager; do
+                      for TARGET in \
+                        "$BUILD_SDK/cmdline-tools/latest/bin/$TOOL" \
+                        "$BUILD_SDK/tools/bin/$TOOL"
+                      do
+                        cat > "$TARGET" <<EOF
           #!/bin/bash
-          exec "$SDKMANAGER" --sdk_root="$BUILD_SDK" "\$@"
+                    export ANDROID_HOME="$BUILD_SDK"
+                    export ANDROID_SDK_ROOT="$BUILD_SDK"
+                    if [[ "$TOOL" == "sdkmanager" ]]; then
+                      exec "$ANDROID_TOOLS_DIR/$TOOL" --sdk_root="$BUILD_SDK" "\$@"
+                    fi
+                    exec "$ANDROID_TOOLS_DIR/$TOOL" "\$@"
           EOF
-            chmod +x "$TARGET"
+                        chmod +x "$TARGET"
+                      done
           done
 
           echo "ANDROIDSDK=$BUILD_SDK" >> "$GITHUB_ENV"
@@ -77,9 +85,12 @@ jobs:
           # Verify SDK Manager and required packages.
           test -x "$BUILD_SDK/cmdline-tools/latest/bin/sdkmanager"
           test -x "$BUILD_SDK/tools/bin/sdkmanager"
+          test -x "$BUILD_SDK/cmdline-tools/latest/bin/avdmanager"
+          test -x "$BUILD_SDK/tools/bin/avdmanager"
           test -x "$BUILD_SDK/build-tools/35.0.0/aidl"
           test -d "$BUILD_SDK/platforms/android-33"
           test -x "$BUILD_SDK/platform-tools/adb"
+          "$BUILD_SDK/tools/bin/avdmanager" list target
 
           echo "SDK Manager paths:"
           ls -l "$BUILD_SDK/cmdline-tools/latest/bin/sdkmanager"
