@@ -1,0 +1,48 @@
+EVENT SYSTEM 2.0 — PIXEL EDITION
+GITHUB APK BUILD PACKAGE
+================================
+
+BUILD
+-----
+1. Upload the contents of this folder to the root of your GitHub repository.
+2. Include the hidden .github/workflows/build-apk.yml file.
+3. Open GitHub Actions.
+4. Select "Build Android APK" and choose "Run workflow", or push to main/master.
+5. Download the "event-system-2.0-debug-apk" artifact after a successful run.
+
+PINNED BUILD ENVIRONMENT
+-----------------------
+Ubuntu 22.04
+Java 17
+Python 3.10
+Buildozer 1.6.0
+Cython 0.29.34
+Android API 33
+Android Build Tools 33.0.2
+Android NDK 25c
+ARM64-v8a
+
+PROJECT FILES
+-------------
+main.py                         Android APK entry point
+Main(2).py                      Manual/Pydroid entry point (kept in sync)
+buildozer.spec                  Android package configuration
+.github/workflows/build-apk.yml GitHub Actions build workflow
+assets/                         App image assets
+supabase_schema.sql             Optional Supabase database schema
+
+SUPABASE
+--------
+Cloud services are not active until you configure a real Supabase project.
+Set SUPABASE_URL, SUPABASE_ANON_KEY and OAUTH_REDIRECT_URL in both Python
+entry points. Use only the publishable/anon key in a mobile app.
+Never place a service_role key or OAuth client secret in the repository.
+
+Run supabase_schema.sql in the Supabase SQL editor and configure the enabled
+authentication providers and their redirect URLs in the provider dashboards.
+
+BUILD STATUS
+------------
+The workflow checks Python syntax and verifies that an APK exists before
+uploading the artifact. A successful workflow is not a substitute for
+installing and testing the APK on a real Android device.

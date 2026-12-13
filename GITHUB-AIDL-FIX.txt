@@ -1,0 +1,16 @@
+GITHUB ACTIONS SDK FIX
+======================
+
+This repository's workflow now uses android-actions/setup-android@v4 with
+packages: '' so it does not request the removed Google SDK package "tools".
+
+It then installs platform-tools, Android platform 33, and Build Tools
+38.0.0rc1 directly into Buildozer's expected SDK directory, creates the
+legacy tools/bin/sdkmanager wrapper expected by Buildozer 1.6.0, and checks
+for AIDL before starting the APK build.
+
+Replace the repository contents with this updated project and run:
+Actions -> Build Android APK -> Run workflow.
+
+A successful YAML/configuration check is not proof of a successful APK build.
+The GitHub Actions run must complete and upload the APK artifact.
