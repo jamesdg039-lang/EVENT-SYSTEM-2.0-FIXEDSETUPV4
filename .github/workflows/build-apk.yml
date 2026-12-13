@@ -37,6 +37,7 @@ jobs:
         with:
           packages: ''
 
+      
       - name: Install Android SDK packages
         shell: bash
         run: |
@@ -45,7 +46,7 @@ jobs:
           BUILD_SDK="$HOME/.buildozer/android/platform/android-sdk"
           SDKMANAGER="$(command -v sdkmanager)"
 
-          mkdir -p "$BUILD_SDK/tools/bin"
+          mkdir -p "$BUILD_SDK"
 
           yes | "$SDKMANAGER" --sdk_root="$BUILD_SDK" --licenses || true
 
@@ -54,23 +55,37 @@ jobs:
             "platforms;android-33" \
             "build-tools;35.0.0"
 
-          # Create a fixed SDK Manager wrapper for Buildozer.
-          cat > "$BUILD_SDK/tools/bin/sdkmanager" <<EOF
+          # Make SDK Manager available in both expected locations.
+          mkdir -p "$BUILD_SDK/cmdline-tools/latest/bin"
+          mkdir -p "$BUILD_SDK/tools/bin"
+
+          for TARGET in \
+            "$BUILD_SDK/cmdline-tools/latest/bin/sdkmanager" \
+            "$BUILD_SDK/tools/bin/sdkmanager"
+          do
+            cat > "$TARGET" <<EOF
           #!/bin/bash
           exec "$SDKMANAGER" --sdk_root="$BUILD_SDK" "\$@"
           EOF
-
-          chmod +x "$BUILD_SDK/tools/bin/sdkmanager"
+            chmod +x "$TARGET"
+          done
 
           echo "ANDROIDSDK=$BUILD_SDK" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$BUILD_SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$BUILD_SDK" >> "$GITHUB_ENV"
 
+          # Verify SDK Manager and required packages.
+          test -x "$BUILD_SDK/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$BUILD_SDK/tools/bin/sdkmanager"
           test -x "$BUILD_SDK/build-tools/35.0.0/aidl"
           test -d "$BUILD_SDK/platforms/android-33"
           test -x "$BUILD_SDK/platform-tools/adb"
 
-          echo "Android SDK installation verified."
+          echo "SDK Manager paths:"
+          ls -l "$BUILD_SDK/cmdline-tools/latest/bin/sdkmanager"
+          ls -l "$BUILD_SDK/tools/bin/sdkmanager"
+
+          echo "Android SDK verification successful."
 
       - name: Install Linux build dependencies
         run: |
